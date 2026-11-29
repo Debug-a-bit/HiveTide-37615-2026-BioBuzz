@@ -126,6 +126,8 @@ public class BasicTeleOp extends LinearOpMode {
         boolean lastA = false, lastB = false;
         boolean lastMagazineFull = false;
         boolean lastAligning = false;
+        int volleyNumber = 0;          // goes up each time balls start going into the shooter (for the laptop logger)
+        boolean lastFiring = false;
 
         while (opModeIsActive()) {
             double batteryVoltage = battery.update();
@@ -143,6 +145,8 @@ public class BasicTeleOp extends LinearOpMode {
             localizer.update(heading);
             // Balls going through (feeder state is from last loop): stop turning so the shots aren't knocked off
             boolean firing = feeder.isVolleyActive() || (shooting && gamepad1.right_trigger_pressed);
+            if (firing && !lastFiring) volleyNumber++;
+            lastFiring = firing;
             aim.update(autoAimShot, heading, firing);
 
             if (gamepad1.y)      ThriftyCamera.ALLIANCE = ThriftyCamera.BLUE;
@@ -204,6 +208,8 @@ public class BasicTeleOp extends LinearOpMode {
             telemetry.addData("loadComp", shooter.isLoadCompensating() ? 1 : 0);
             telemetry.addData("shotsFired", shooter.getShotsFired());
             telemetry.addData("volleyActive", feeder.isVolleyActive() ? 1 : 0);
+            telemetry.addData("firing", firing ? 1 : 0);
+            telemetry.addData("volleyNumber", volleyNumber);
             telemetry.addData("beamBroken", feeder.isBeamBroken());
             telemetry.addData("magazineFull", feeder.isMagazineFull());
             telemetry.addData("jamEjecting", feeder.isJamEjecting() ? 1 : 0);

@@ -5,6 +5,7 @@ import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.subsystems.AutoAim;
 import org.firstinspires.ftc.teamcode.subsystems.FieldCentricDrive;
 import org.firstinspires.ftc.teamcode.subsystems.Feeder;
@@ -28,6 +29,9 @@ import org.firstinspires.ftc.teamcode.util.VoltageMonitor;
  *
  * Every loop is written to /sdcard/FIRST/logs/auto_<date>_<time>.csv (pull with: adb pull /sdcard/FIRST/logs).
  * The "step" column counts actions in the order they ran (1 = first move/turn/aim/shoot).
+ * The main values also go to FTC Dashboard every loop (DASHBOARD_TELEMETRY), including "volleyNumber",
+ * which goes up by one each time balls start going into the shooter, so the laptop logger can ask how
+ * many were loaded and how many went in.
  *
  * Timed moves scale their power by NOMINAL_VOLTS / battery voltage, so a move covers the same distance
  * on a full or a tired battery.
@@ -39,6 +43,8 @@ public class AutoActions {
     public static boolean VOLTAGE_COMPENSATION = true;
     /** Battery voltage (under load, as "batteryVoltage" shows) the move distances were tuned at. */
     public static double NOMINAL_VOLTS = 12.5;
+    /** Send the main values to FTC Dashboard every loop (live graphs, and the laptop logger records them). */
+    public static boolean DASHBOARD_TELEMETRY = true;
 
     /** Field directions, relative to how the robot sat at markStart(). */
     public enum Direction {
@@ -76,6 +82,8 @@ public class AutoActions {
     private final DataLogger log;
     private final ElapsedTime loopTimer = new ElapsedTime();
     private int step = 0;
+    private int volleyNumber = 0;          // goes up each time balls start going into the shooter
+    private boolean lastVolleyActive = false;
 
     /** Sets up every subsystem. Call from runOpMode(), before waiting for START. */
     public AutoActions(LinearOpMode opMode) {
@@ -244,7 +252,7 @@ public class AutoActions {
             updateAim();
             updateShooter(true);
             logLoop();
-            opMode.telemetry.update();
+            if (!DASHBOARD_TELEMETRY) opMode.telemetry.update();   // logLoop() already sends it otherwise
         }
         drive.drive(0, 0, 0);
     }
@@ -279,6 +287,7 @@ public class AutoActions {
         feeder.clearMagazine();
         feeder.update(false, false, false, false, false, false);
         feeder.stop();
+        logLoop();   // one more row/telemetry update, so the volley is seen to end even if this is the last action
     }
 
     /** One loop of auto-aim: reads the camera and IMU, then turns toward the goal if it's in view. */
@@ -300,10 +309,13 @@ public class AutoActions {
         log.close();
     }
 
-    /** Writes this loop to the log file. */
+    /** Writes this loop to the log file and, if DASHBOARD_TELEMETRY, sends it to FTC Dashboard. */
     private void logLoop() {
         double loopMs = loopTimer.milliseconds();
         loopTimer.reset();
+        boolean volleyActive = feeder.isVolleyActive();
+        if (volleyActive && !lastVolleyActive) volleyNumber++;
+        lastVolleyActive = volleyActive;
         log.log(step, drive.getHeadingDegrees(),
                 shooter.getTargetRpm(), shooter.getRawRpm(), shooter.getRpm(), shooter.getPower(),
                 shooter.isLoadCompensating() ? 1 : 0, shooter.getShotsFired(), shooter.isReadyToFeed() ? 1 : 0,
@@ -311,5 +323,38 @@ public class AutoActions {
                 feeder.isBackingOff() ? 1 : 0, feeder.isJamEjecting() ? 1 : 0, feeder.getIntakeVelocity(),
                 battery.get(), camera.hasTarget() ? 1 : 0, camera.getTargetRange(),
                 aim.isAiming() ? 1 : 0, aim.getErrorDeg(), aim.isReadyToShoot() ? 1 : 0, loopMs);
+        if (DASHBOARD_TELEMETRY) sendTelemetry(loopMs);
+    }
+
+    /**
+     * Everything the log file records, with the same names BasicTeleOp uses, so Dashboard graphs and
+     * the laptop logger (which keeps a window of these around every volley) work for both.
+     */
+    private void sendTelemetry(double loopMs) {
+        Telemetry t = opMode.telemetry;
+        t.addData("step", step);
+        t.addData("heading (deg)", drive.getHeadingDegrees());
+        t.addData("targetRPM", shooter.getTargetRpm());
+        t.addData("rawRPM", shooter.getRawRpm());
+        t.addData("filteredRPM", shooter.getRpm());
+        t.addData("shooterPower", shooter.getPower());
+        t.addData("loadComp", shooter.isLoadCompensating() ? 1 : 0);
+        t.addData("readyToFeed", shooter.isReadyToFeed() ? 1 : 0);
+        t.addData("shotsFired", shooter.getShotsFired());
+        t.addData("volleyActive", feeder.isVolleyActive() ? 1 : 0);
+        t.addData("volleyNumber", volleyNumber);
+        t.addData("beamBroken", feeder.isBeamBroken() ? 1 : 0);
+        t.addData("magazineFull", feeder.isMagazineFull() ? 1 : 0);
+        t.addData("backingOff", feeder.isBackingOff() ? 1 : 0);
+        t.addData("jamEjecting", feeder.isJamEjecting() ? 1 : 0);
+        t.addData("intakeVelocity", feeder.getIntakeVelocity());
+        t.addData("batteryVoltage", battery.get());
+        t.addData("goalSeen", camera.hasTarget() ? 1 : 0);
+        t.addData("goalRange (cm)", camera.getTargetRange());
+        t.addData("aiming", aim.isAiming() ? 1 : 0);
+        t.addData("aimReady", aim.isReadyToShoot() ? 1 : 0);
+        t.addData("aimError (deg)", aim.getErrorDeg());
+        t.addData("loopMs", loopMs);
+        t.update();
     }
 }

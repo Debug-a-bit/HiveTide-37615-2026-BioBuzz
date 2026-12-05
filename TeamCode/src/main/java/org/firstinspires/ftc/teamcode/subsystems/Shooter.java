@@ -37,7 +37,7 @@ public class Shooter {
     public static double kV = 0.002092;   // volts per RPM, measured automatically
     public static double kP = 0.05;       // volts per RPM of error
 
-    public static double TARGET_RPM = 2950;
+    public static double TARGET_RPM = 2910;
     public static double FILTER_SEC = 0.005;   // speed smoothing; lower = less delay
 
     // ---- "Ready to feed" check ----

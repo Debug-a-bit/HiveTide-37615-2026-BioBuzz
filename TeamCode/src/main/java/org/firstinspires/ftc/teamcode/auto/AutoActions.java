@@ -42,7 +42,7 @@ public class AutoActions {
 
     /** Field directions, relative to how the robot sat at markStart(). */
     public enum Direction {
-        FORWARD(-1, 0), BACKWARD(1, 0), LEFT(0, -1), RIGHT(0, 1);
+        FORWARD(-1, 0), BACKWARD(1, 0), LEFT(0, -1), RIGHT(0, 1), LFDIAG(-1,-1), RFDIAG(-1,1),RBDIAG(1,1),LBDIAG(1,-1) ;
 
         final double x, y;   // drive.drive() strafe and forward inputs at full speed
 
@@ -56,6 +56,10 @@ public class AutoActions {
                 case FORWARD:  return BACKWARD;
                 case BACKWARD: return FORWARD;
                 case LEFT:     return RIGHT;
+                case LFDIAG: return RBDIAG;
+                case RFDIAG: return LBDIAG;
+                case LBDIAG: return RFDIAG;
+                case RBDIAG: return LFDIAG;
                 default:       return LEFT;
             }
         }
@@ -288,6 +292,17 @@ public class AutoActions {
         localizer.update(heading);
         aim.update(true, heading, feeder.isVolleyActive());
         drive.drive(0, 0, aim.getTurn());
+    }
+    public void waitToShoot(double detectionTime, double timeOut) {
+        ElapsedTime shootTimeOut = new ElapsedTime();
+        ElapsedTime shootTimer = new ElapsedTime();
+        while (shootTimeOut.seconds() < timeOut) {
+            if (!camera.hasTarget()) {
+                shootTimer.reset();
+            } else if (shootTimer.seconds() > detectionTime) {
+                break;
+            }
+        }
     }
 
     /** Stops every motor and closes the camera. Call at the end of the OpMode. */

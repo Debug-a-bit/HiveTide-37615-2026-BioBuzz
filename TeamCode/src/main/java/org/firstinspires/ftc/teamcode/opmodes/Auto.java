@@ -128,16 +128,13 @@ public class Auto extends LinearOpMode {
         robot.move(RIGHT, 0.92, INTAKE_OFF,0.4);
         robot.move(BACKWARD, 1.4, INTAKE_ON, 0.2);
         robot.move(BACKWARD, 0.9, INTAKE_ON, 0.2);
-        robot.move(FORWARD, 0.35, INTAKE_ON, 0.6);
-        robot.move(RIGHT, 0.92, INTAKE_ON,0.4);
-        robot.move(BACKWARD, 0.5, INTAKE_ON, 0.2);
         robot.pause(1, INTAKE_ON);
         robot.move(FORWARD, 0.45, INTAKE_ON);
         robot.pause(1, INTAKE_ON);
         robot.move(LEFT, 2.5, INTAKE_OFF);
         robot.turnTo(-90, 1.8, INTAKE_OFF);
         robot.pause(0.5, INTAKE_OFF);
-        robot.move(FORWARD, 0.6, INTAKE_OFF);
+        robot.move(FORWARD, 0.75, INTAKE_OFF);
         robot.turnTo(180, 1.5, INTAKE_OFF);
         robot.move(LEFT, 1.5, INTAKE_OFF);
         robot.shoot(3.45);

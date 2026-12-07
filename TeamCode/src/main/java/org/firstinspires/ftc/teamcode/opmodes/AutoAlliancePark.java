@@ -121,9 +121,11 @@ public class AutoAlliancePark extends LinearOpMode {
         robot.camera.lockBrightness();
         robot.markStart();   // move directions and turns are relative to how the robot starts
         robot.servoUp();
-        robot.move(FORWARD, 0.9, INTAKE_OFF);
+        robot.move(RIGHT, 0.3, INTAKE_OFF);
         robot.pause(0.5, INTAKE_OFF);
-        robot.move(RIGHT, 0.1, INTAKE_OFF);
+        robot.move(BACKWARD, 0.45, INTAKE_OFF);
+        robot.pause(1.5, INTAKE_OFF);
+        robot.move(FORWARD, 0.12, INTAKE_OFF);
         robot.pause(30,INTAKE_OFF);
         robot.stopAll();
     }

@@ -35,7 +35,7 @@ public class Feeder {
     /** False = intake never runs on its own; use the manual triggers (reject and back-off still work). */
     public static boolean AUTO_INTAKE_ENABLED = true;
     /** False = never auto-reverse the intake when it stalls. */
-    public static boolean JAM_EJECT = true;
+    public static boolean JAM_EJECT = false;
     /** Intake slower than this (ticks/sec) while powered forward counts as stalled. Watch "intakeVelocity" to tune. */
     public static double JAM_VELOCITY    = 150;
     /** Must stay stalled this long before ejecting (ignores the moment it starts from rest). */
